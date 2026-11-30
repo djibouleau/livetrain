@@ -1,0 +1,84 @@
+{
+  // Livetrain build tasks. `go build ./...` cannot be used here: the binary
+  // would be named after the ./server package and collide with the directory
+  // of the same name, so the output path is always given explicitly.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "go: build server",
+      "detail": "Compile ./server to ./livetrain (gitignored)",
+      "type": "shell",
+      "command": "go",
+      "args": ["build", "-o", "livetrain", "./server"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$go"],
+      "presentation": { "reveal": "silent", "clear": true }
+    },
+    {
+      "label": "go: vet",
+      "type": "shell",
+      "command": "go",
+      "args": ["vet", "./..."],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$go"],
+      "presentation": { "reveal": "silent", "clear": true }
+    },
+    {
+      "label": "go: test",
+      "type": "shell",
+      "command": "go",
+      "args": ["test", "./..."],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": ["$go"],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "go: build + vet + test",
+      "detail": "What CI runs, before pushing",
+      "dependsOrder": "sequence",
+      "dependsOn": ["go: build server", "go: vet", "go: test"],
+      "problemMatcher": []
+    },
+    {
+      "label": "run: server (no debugger)",
+      "detail": "Build, then run on 127.0.0.1:8080",
+      "type": "shell",
+      "command": "./livetrain",
+      "args": ["-addr", "127.0.0.1:8080"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": ["go: build server"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "docker: build image",
+      "detail": "Build the Cloud Run image exactly as CI does",
+      "type": "shell",
+      "command": "docker",
+      "args": ["build", "-t", "livetrain:dev", "."],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "docker: run image",
+      "detail": "Run livetrain:dev on http://127.0.0.1:8080 the way Cloud Run does",
+      "type": "shell",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "--name", "livetrain-dev",
+        "-e", "PORT=8080",
+        "-p", "127.0.0.1:8080:8080",
+        "livetrain:dev"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": ["docker: build image"],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

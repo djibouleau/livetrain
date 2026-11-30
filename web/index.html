@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- Google Tag Manager (container GTM-WB5R8TNG).
+     The dataLayer is set up before gtm.js loads, not after: gtm.js is async,
+     so anything it needs has to already be there when it runs. The
+     'gtm.js' event is what the container's All Pages triggers fire on --
+     without that push the container loads but its tags never run. gtag() is
+     defined here too so page code can use either style; both ends up in the
+     same dataLayer. -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+  gtag('js', new Date());
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WB5R8TNG"></script>
+<title>Livetrain — live train map</title>
+<meta name="description" content="Livetrain: a live map of Canadian passenger trains. An independent project, not affiliated with VIA Rail Canada.">
+<!-- The service is reachable at its *.run.app URL as well as here. Without
+     this, Google can index that one and show it instead of livetrain.ca. -->
+<link rel="canonical" href="https://livetrain.ca/">
+<!-- Google picks one of these for the icon beside a search result, and asks
+     for a square whose size is a multiple of 48. The .ico tops out at 48 and
+     the PNGs are 96 and 192, so whichever it takes, it gets one. -->
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Tag Manager's fallback for browsers with JavaScript off. -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WB5R8TNG"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<div id="app">
+  <aside id="panel" aria-label="Trains">
+    <div class="panel-bar">
+      <div class="brand">
+        <img src="logo.svg" alt="" class="brand-mark" width="366" height="261">
+        <h1 class="brand-name"><span>LIVE</span>TRAIN</h1>
+      </div>
+      <div class="bar-actions">
+        <button id="panel-close" class="icon-btn only-narrow" title="Back to map" aria-label="Back to map">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="list-view">
+      <div class="list-scroll" id="list"></div>
+      <footer class="panel-foot">
+        <p>Livetrain is an independent project. It is not affiliated with, endorsed by, or
+          connected to VIA Rail Canada Inc. Train data comes from VIA Rail's public feed and
+          is shown as published — always check official sources before you travel.</p>
+        <p><a href="https://github.com/djibouleau/livetrain" target="_blank" rel="noopener noreferrer">
+          Source on GitHub</a></p>
+      </footer>
+    </div>
+
+    <div id="detail-view" hidden>
+      <button id="back" class="back-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7z"/></svg> All trains
+      </button>
+      <div class="detail-scroll" id="detail"></div>
+    </div>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="map"></div>
+    <button id="panel-toggle" class="panel-toggle only-narrow" title="Show train list" aria-label="Show train list">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3V5Zm0 6h18v2H3v-2Zm0 6h18v2H3v-2Z"/></svg>
+      <span>Trains</span>
+    </button>
+    <div id="banner" class="banner" hidden></div>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

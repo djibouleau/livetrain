@@ -1,0 +1,4 @@
+livetrain
+
+# Delve leaves these behind when VS Code debugs the server.
+__debug_bin*

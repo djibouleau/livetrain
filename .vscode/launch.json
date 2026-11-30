@@ -1,0 +1,51 @@
+{
+  // Needs the Go extension (golang.go) and dlv; the extension offers to install
+  // dlv on first debug if it is missing.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug server",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/server",
+      // cwd matters: with -web unset the server looks for web/index.html in the
+      // working directory first, so this is what makes the frontend resolve.
+      "cwd": "${workspaceFolder}",
+      // 127.0.0.1 rather than the :8080 default, which binds every interface.
+      "args": ["-addr", "127.0.0.1:8080"],
+      "env": {
+        // "CARTO_API_KEY": "...only needed for the legacy raster tile path"
+      }
+    },
+    {
+      "name": "Debug server (fast poll, 10s)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/server",
+      "cwd": "${workspaceFolder}",
+      "args": ["-addr", "127.0.0.1:8080", "-interval", "10s"]
+    },
+    {
+      "name": "Debug server (local GTFS zip, no download)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/server",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "-addr", "127.0.0.1:8080",
+        "-gtfs-file", "${workspaceFolder}/google_transit.zip"
+      ]
+    },
+    {
+      "name": "Debug server tests",
+      "type": "go",
+      "request": "launch",
+      "mode": "test",
+      "program": "${workspaceFolder}/server",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

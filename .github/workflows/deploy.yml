@@ -1,0 +1,107 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# id-token is what lets google-github-actions/auth exchange a GitHub OIDC token
+# for Google credentials, so no service-account key has to live in a secret.
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SERVICE: livetrain
+  REGION: us-central1
+  # The shared repo this project already uses: personal/aina-ai,
+  # personal/jibouleau-com, and now personal/livetrain.
+  REPOSITORY: personal
+
+# One deploy at a time; a newer push supersedes an in-flight one.
+concurrency:
+  group: deploy-cloud-run
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          # Livetrain is stdlib-only, so there is no go.sum -- and setup-go's
+          # default caching hard-fails without one ("Dependencies file is not
+          # found"). There is nothing to cache anyway.
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Build and push image
+        id: image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${REPOSITORY}/${SERVICE}"
+          docker build -t "$IMAGE:${GITHUB_SHA}" -t "$IMAGE:latest" .
+          docker push "$IMAGE:${GITHUB_SHA}"
+          docker push "$IMAGE:latest"
+          echo "ref=$IMAGE:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # --no-cpu-throttling and --min-instances=1 are load-bearing, not tuning.
+      # Livetrain polls the upstream feed on a background goroutine; with Cloud
+      # Run's default throttling the CPU is taken away between requests and that
+      # goroutine stops, so the map would only ever be as fresh as the last
+      # visitor. One always-warm instance with CPU always allocated keeps the
+      # poller running, and --max-instances caps how many pollers can ever exist
+      # at once — each instance polls upstream independently, so this is also
+      # politeness toward the feed.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "${SERVICE}" \
+            --image "${{ steps.image.outputs.ref }}" \
+            --region "${REGION}" \
+            --platform managed \
+            --allow-unauthenticated \
+            --service-account "${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --no-cpu-throttling \
+            --min-instances=1 \
+            --max-instances=2 \
+            --concurrency=80 \
+            --cpu=1 \
+            --memory=512Mi \
+            --timeout=30s \
+            --quiet
+
+      - name: Smoke test the live revision
+        run: |
+          URL="$(gcloud run services describe "${SERVICE}" --region "${REGION}" --format='value(status.url)')"
+          echo "Deployed: $URL"
+          # /health is 503 until the first upstream poll lands, so allow a little
+          # time rather than failing the deploy on a cold start.
+          for i in $(seq 1 20); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$URL/health")"
+            echo "attempt $i: $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 6
+          done
+          echo "service did not become healthy" >&2
+          exit 1

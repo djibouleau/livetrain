@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# The JSON and tile endpoints are for the map, not for search results.
+Disallow: /api/
+Disallow: /map/
+
+Sitemap: https://livetrain.ca/sitemap.xml

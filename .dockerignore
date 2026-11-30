@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+README.md
+deploy
+livetrain
+Dockerfile
+.dockerignore
+design
+logo.jpeg
